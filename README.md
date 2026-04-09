@@ -1,109 +1,126 @@
+<div align="center">
+
 # ☀️ SDO Solar Image Explorer
 
-An interactive web app for exploring real-time and historical imagery from NASA's **Solar Dynamics Observatory (SDO)** — the spacecraft that has been continuously photographing the Sun since 2010.
+**Explore the Sun in real time — 11 wavelengths, time-lapse animation, and GIF export**
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy)
+*Powered by NASA's Solar Dynamics Observatory, observing the Sun continuously since 2010*
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy)&nbsp;&nbsp;
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
+![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
+![Data: NASA SDO](https://img.shields.io/badge/data-NASA%20SDO-blue)
+
+---
+
+<img src="docs/screenshots/171-corona.png" width="600" alt="SDO 171Å — Quiet corona in gold false-color">
+
+*171 Å — The Sun's quiet corona at 1 million Kelvin, in SDO's iconic gold false-color*
+
+</div>
+
+---
+
+## What is this?
+
+The **Solar Dynamics Observatory** is a NASA spacecraft in geosynchronous orbit that photographs the Sun every 12 seconds across multiple wavelengths of light. Different wavelengths reveal different layers of the Sun — from the visible surface up through the corona — and different temperatures of plasma.
+
+This app gives you an interactive window into that data stream, pulling live and historical imagery from the free [Helioviewer API](https://api.helioviewer.org/docs/v2/). No account or API key needed.
+
+---
+
+## Wavelengths
+
+Each channel captures a different solar layer using a different atomic emission line. The false colors are the standard palette used by NASA/SDO science teams.
+
+| Wavelength | What you're seeing | Temperature | False Color |
+|:---|:---|:---:|:---:|
+| **94 Å** | Flaring regions, active region cores | 6.3 MK | 🟩 Green |
+| **131 Å** | Flaring plasma, transition region | 0.4 – 10 MK | 🩵 Teal |
+| **171 Å** | Quiet corona, coronal loops | 1 MK | 🟨 Gold |
+| **193 Å** | Hot corona, coronal holes | 1.5 MK | 🟫 Bronze |
+| **211 Å** | Active regions, hot corona | 2 MK | 🟪 Violet |
+| **304 Å** | Chromosphere, prominences | 0.05 MK | 🟥 Red |
+| **335 Å** | Active region corona | 2.5 MK | 🟦 Blue |
+| **1600 Å** | Upper photosphere, transition region | 0.1 MK | 🟡 Yellow |
+| **1700 Å** | Temperature minimum, photosphere | 0.005 MK | 🩷 Pink |
+| **HMI Continuum** | Visible surface — sunspots | 5800 K | ⬜ Grayscale |
+| **HMI Magnetogram** | Magnetic field polarity | — | ⬜ Grayscale |
 
 ---
 
 ## Features
 
-### 🔭 Multi-Wavelength Viewer
-Browse the Sun across **11 wavelengths** from AIA and HMI instruments — each revealing different layers and temperatures of solar activity:
+### 🔭 Single View
+Full-disk image of the Sun in your chosen wavelength. **Scroll to zoom**, **drag to pan**, double-click to reset. Time controls let you jump anywhere from May 2010 to now.
 
-| Wavelength | Layer | Temp | False Color |
-|---|---|---|---|
-| 94 Å | Flaring regions | 6.3 MK | Green |
-| 131 Å | Flaring / Transition | 0.4–10 MK | Teal |
-| 171 Å | Quiet corona, loops | 1 MK | Gold |
-| 193 Å | Corona, coronal holes | 1.5 MK | Bronze |
-| 211 Å | Active regions | 2 MK | Violet |
-| 304 Å | Chromosphere | 0.05 MK | Red/Orange |
-| 335 Å | Active region corona | 2.5 MK | Blue |
-| 1600 Å | Upper photosphere | 0.1 MK | Yellow |
-| 1700 Å | Photosphere surface | 0.005 MK | Pink |
-| HMI Continuum | Visible surface | 5800 K | Grayscale |
-| HMI Magnetogram | Magnetic field | — | Grayscale |
+<div align="center">
+<img src="docs/screenshots/304-chromosphere.png" width="480" alt="304Å chromosphere view">
 
-### ⏱️ Time Controls
-- **Date/time picker** — browse any date from May 2010 to now
-- **"Latest" button** — jump to most recent available image
-- **Step buttons** — navigate ±1h, ±6h, ±1d
+*304 Å — The chromosphere in red/orange, showing prominences and filaments*
+</div>
+
+---
 
 ### 🔲 Comparison Mode
-Side-by-side **2×2 grid** showing four wavelengths simultaneously at the same timestamp, each with its own dropdown selector.
+Side-by-side 2×2 grid showing four wavelengths simultaneously. Use the dropdowns to swap any panel.
+
+<div align="center">
+<table>
+  <tr>
+    <td><img src="docs/screenshots/171-corona.png" width="280" alt="171Å corona"><br><sub>171 Å — Quiet corona</sub></td>
+    <td><img src="docs/screenshots/304-chromosphere.png" width="280" alt="304Å chromosphere"><br><sub>304 Å — Chromosphere</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/94-flare.png" width="280" alt="94Å flare regions"><br><sub>94 Å — Flaring regions</sub></td>
+    <td><img src="docs/screenshots/hmi-magnetogram.png" width="280" alt="HMI magnetogram"><br><sub>HMI — Magnetic field</sub></td>
+  </tr>
+</table>
+</div>
+
+---
 
 ### 🎬 Animation Mode
-Build and export time-lapse animations:
-- Set a **start/end time range** (presets: 6h, 12h, 24h, 48h)
-- Choose **interval** (30min → 6h) and **resolution** (256 → 1024px)
-- Frames load concurrently with per-frame status indicators
-- Full **playback controls**: play/pause, step, scrubber, FPS
-- **Export PNG** — save any single frame
-- **Export GIF** — render the full animation as a downloadable animated GIF
+Build a time-lapse from any date range. Set start/end times, choose your interval (30 min → 6 hrs) and resolution, then hit **Fetch Frames**.
 
-### 🔍 Zoom & Pan
-- Scroll wheel or pinch-to-zoom (up to 5×)
-- Click-drag to pan when zoomed
-- Double-click to reset
+- Frames load concurrently with live status indicators
+- Full playback: **play/pause**, **step**, **scrubber**, **FPS control**
+- **Export PNG** — download any single frame at full resolution
+- **Export GIF** — encode the full animation client-side and download
+
+---
 
 ### ℹ️ Info Panel
-- Per-wavelength temperature, feature description, and false-color explanation
-- Collapsible **NOAA Solar Activity Discussion** — live space weather text from NOAA SWPC
+Per-wavelength cards with temperature, solar feature description, and false-color explanation. Includes a live collapsible **NOAA Solar Activity Discussion** for current space weather.
 
 ---
 
-## Data Sources
+## Running Locally
 
-| Source | Used For |
-|---|---|
-| [Helioviewer API](https://api.helioviewer.org/docs/v2/) | Solar imagery (no API key required) |
-| [NOAA SWPC](https://www.swpc.noaa.gov/) | Solar activity discussion text |
-
-All imagery is sourced from NASA's SDO mission via the Helioviewer project, which provides open access to the full archive.
-
----
-
-## Tech Stack
-
-- **Vanilla HTML/CSS/JS** — no framework, no build step
-- [gif.js](https://github.com/jnordberg/gif.js) — client-side GIF encoding via Web Workers
-- Deployed as a **static site** on [Render](https://render.com)
-
----
-
-## Local Development
+No install, no build step — just a static site.
 
 ```bash
 git clone https://github.com/decoher3nce/sdo-solar-explorer.git
 cd sdo-solar-explorer
 python3 -m http.server 3000
-# open http://localhost:3000
 ```
 
-No dependencies to install. The only external resource is the gif.js CDN script loaded at runtime.
+Then open [http://localhost:3000](http://localhost:3000).
+
+The only external dependency is [gif.js](https://github.com/jnordberg/gif.js), loaded from CDN at runtime for GIF export.
 
 ---
 
-## Deployment
+## Deploying to Render
 
-This repo includes a `render.yaml` for one-click Render deployment.
+This repo includes `render.yaml` for automatic static site configuration.
 
-### Deploy to Render
-
-1. Fork or push this repo to your GitHub account
+1. Push the repo to your GitHub account
 2. Go to [dashboard.render.com](https://dashboard.render.com) → **New +** → **Static Site**
-3. Connect your GitHub repo
-4. Render auto-detects `render.yaml` — click **Create Static Site**
-5. Live in ~30 seconds at `https://sdo-solar-explorer.onrender.com`
+3. Connect your repo — Render auto-reads `render.yaml`
+4. Click **Create Static Site** — live in ~30 seconds
 
-### Manual settings (if not using render.yaml)
-
-| Setting | Value |
-|---|---|
-| Build Command | *(leave empty)* |
-| Publish Directory | `.` |
-| Auto-Deploy | Yes |
+> **Manual settings** (if skipping render.yaml): Build command: *(empty)*, Publish directory: `.`
 
 ---
 
@@ -111,28 +128,35 @@ This repo includes a `render.yaml` for one-click Render deployment.
 
 ```
 sdo-solar-explorer/
-├── index.html      # App layout and DOM structure
-├── styles.css      # Dark theme, responsive layout, animations
-├── app.js          # SolarExplorer class — all app logic
-├── render.yaml     # Render static site config
-└── README.md
+├── index.html              # App structure and markup
+├── styles.css              # Dark space theme, CSS variables, responsive layout
+├── app.js                  # SolarExplorer class — all app logic
+├── render.yaml             # Render static site deployment config
+└── docs/
+    └── screenshots/        # Solar images used in this README
 ```
 
 ---
 
-## Screenshots
+## Data Sources
 
-### Single View — 304 Å Chromosphere
-The Sun's chromosphere in false-color red/orange, showing prominences and filaments.
+| Source | What it provides |
+|:---|:---|
+| [NASA SDO / Helioviewer API](https://api.helioviewer.org/docs/v2/) | Solar imagery — no API key required, full archive from 2010 |
+| [NOAA SWPC](https://www.swpc.noaa.gov/) | Live solar activity discussion text |
 
-### Comparison Mode
-Four wavelengths at the same timestamp — useful for correlating activity across layers.
+---
 
-### Animation Mode
-Time-lapse of 24 frames over 24 hours, exportable as PNG or animated GIF.
+## Tech
+
+- **Vanilla HTML, CSS, JS** — no framework, no build step, no npm
+- [gif.js](https://github.com/jnordberg/gif.js) — client-side animated GIF encoding via Web Workers
+- [Render](https://render.com) — static site hosting
 
 ---
 
 ## License
 
-MIT — imagery courtesy of NASA/SDO and the AIA, EVE, and HMI science teams.
+MIT
+
+*Solar imagery courtesy of NASA/SDO and the AIA, EVE, and HMI science teams.*
