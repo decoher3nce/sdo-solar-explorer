@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SDO Solar Image Explorer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23ff6600'/></svg>">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.js"></script>
+</head>
+<body>
+<div id="app">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo">
+        <div class="logo-sun"></div>
+        <div class="logo-text">
+          <h1>SDO Solar Explorer</h1>
+          <p class="subtitle">NASA Solar Dynamics Observatory</p>
+        </div>
+      </div>
+    </div>
+    <div class="header-right">
+      <button id="btn-single" class="view-btn active" title="Single View">
+        <svg width="20" height="20" viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+      <button id="btn-compare" class="view-btn" title="Comparison View (2x2)">
+        <svg width="20" height="20" viewBox="0 0 20 20"><rect x="2" y="2" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="2" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="2" y="11" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="11" y="11" width="7" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+      <button id="btn-animate" class="view-btn" title="Animation Mode">
+        <svg width="20" height="20" viewBox="0 0 20 20"><polygon points="7,4 16,10 7,16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-info" class="view-btn" title="Toggle Info Panel">
+        <svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="10" y1="9" x2="10" y2="14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="6.5" r="1" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Time Controls -->
+  <div class="time-controls">
+    <div class="time-group">
+      <button id="btn-latest" class="btn btn-accent">Latest</button>
+      <input type="datetime-local" id="datetime-picker" class="datetime-input">
+      <span id="utc-display" class="utc-label"></span>
+    </div>
+    <div class="time-group step-buttons">
+      <button class="btn btn-step" data-step="-86400000" title="Back 1 day">&laquo; 1d</button>
+      <button class="btn btn-step" data-step="-21600000" title="Back 6 hours">&lsaquo; 6h</button>
+      <button class="btn btn-step" data-step="-3600000" title="Back 1 hour">&lsaquo; 1h</button>
+      <button class="btn btn-step" data-step="3600000" title="Forward 1 hour">1h &rsaquo;</button>
+      <button class="btn btn-step" data-step="21600000" title="Forward 6 hours">6h &rsaquo;</button>
+      <button class="btn btn-step" data-step="86400000" title="Forward 1 day">1d &raquo;</button>
+    </div>
+  </div>
+
+  <!-- Wavelength Selector -->
+  <div class="wavelength-bar">
+    <div class="wavelength-pills" id="wavelength-pills"></div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <!-- Single View -->
+    <div id="single-view" class="view active">
+      <div class="solar-viewer" id="viewer-single">
+        <div class="solar-glow" id="glow-single"></div>
+        <div class="image-container" id="img-container-single">
+          <div class="loading-skeleton" id="skeleton-single">
+            <div class="skeleton-pulse"></div>
+          </div>
+          <img id="solar-img-single" class="solar-image" alt="SDO Solar Image" draggable="false">
+          <div class="error-overlay" id="error-single">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+            <p>Image unavailable for this time</p>
+            <button class="btn btn-accent btn-sm" onclick="app.retryLoad()">Retry</button>
+          </div>
+        </div>
+        <div class="image-label" id="label-single"></div>
+      </div>
+    </div>
+
+    <!-- Comparison View -->
+    <div id="compare-view" class="view">
+      <div class="compare-grid">
+        <div class="compare-cell" data-slot="0">
+          <div class="compare-selector">
+            <select class="compare-select" data-slot="0"></select>
+          </div>
+          <div class="solar-viewer small">
+            <div class="solar-glow small"></div>
+            <div class="image-container">
+              <div class="loading-skeleton"><div class="skeleton-pulse"></div></div>
+              <img class="solar-image compare-img" data-slot="0" alt="Solar comparison" draggable="false">
+              <div class="error-overlay hidden"><p>Unavailable</p></div>
+            </div>
+            <div class="image-label compare-label" data-slot="0"></div>
+          </div>
+        </div>
+        <div class="compare-cell" data-slot="1">
+          <div class="compare-selector">
+            <select class="compare-select" data-slot="1"></select>
+          </div>
+          <div class="solar-viewer small">
+            <div class="solar-glow small"></div>
+            <div class="image-container">
+              <div class="loading-skeleton"><div class="skeleton-pulse"></div></div>
+              <img class="solar-image compare-img" data-slot="1" alt="Solar comparison" draggable="false">
+              <div class="error-overlay hidden"><p>Unavailable</p></div>
+            </div>
+            <div class="image-label compare-label" data-slot="1"></div>
+          </div>
+        </div>
+        <div class="compare-cell" data-slot="2">
+          <div class="compare-selector">
+            <select class="compare-select" data-slot="2"></select>
+          </div>
+          <div class="solar-viewer small">
+            <div class="solar-glow small"></div>
+            <div class="image-container">
+              <div class="loading-skeleton"><div class="skeleton-pulse"></div></div>
+              <img class="solar-image compare-img" data-slot="2" alt="Solar comparison" draggable="false">
+              <div class="error-overlay hidden"><p>Unavailable</p></div>
+            </div>
+            <div class="image-label compare-label" data-slot="2"></div>
+          </div>
+        </div>
+        <div class="compare-cell" data-slot="3">
+          <div class="compare-selector">
+            <select class="compare-select" data-slot="3"></select>
+          </div>
+          <div class="solar-viewer small">
+            <div class="solar-glow small"></div>
+            <div class="image-container">
+              <div class="loading-skeleton"><div class="skeleton-pulse"></div></div>
+              <img class="solar-image compare-img" data-slot="3" alt="Solar comparison" draggable="false">
+              <div class="error-overlay hidden"><p>Unavailable</p></div>
+            </div>
+            <div class="image-label compare-label" data-slot="3"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Animation View -->
+    <div id="animate-view" class="view">
+      <!-- Left: Animation Controls Sidebar -->
+      <aside class="anim-sidebar">
+        <div class="anim-section">
+          <h3>TIME RANGE</h3>
+          <label class="anim-label">Start (UTC)
+            <input type="datetime-local" id="anim-start" class="datetime-input">
+          </label>
+          <label class="anim-label">End (UTC)
+            <input type="datetime-local" id="anim-end" class="datetime-input">
+          </label>
+          <div class="anim-presets">
+            <button class="btn btn-sm" onclick="app.setAnimPreset('6h')">6 Hours</button>
+            <button class="btn btn-sm" onclick="app.setAnimPreset('12h')">12 Hours</button>
+            <button class="btn btn-sm" onclick="app.setAnimPreset('24h')">24 Hours</button>
+            <button class="btn btn-sm" onclick="app.setAnimPreset('48h')">48 Hours</button>
+          </div>
+        </div>
+
+        <div class="anim-section">
+          <h3>OPTIONS</h3>
+          <label class="anim-label">Interval
+            <select id="anim-interval" class="anim-select">
+              <option value="1800000">30 min</option>
+              <option value="3600000" selected>1 hour</option>
+              <option value="7200000">2 hours</option>
+              <option value="21600000">6 hours</option>
+            </select>
+          </label>
+          <label class="anim-label">Resolution
+            <select id="anim-resolution" class="anim-select">
+              <option value="256">256px (fast)</option>
+              <option value="512" selected>512px</option>
+              <option value="1024">1024px (slow)</option>
+            </select>
+          </label>
+        </div>
+
+        <button id="btn-fetch-frames" class="btn btn-accent btn-block" onclick="app.fetchFrames()">Fetch Frames</button>
+
+        <div class="anim-section" id="frames-section" style="display:none">
+          <h3>FRAMES</h3>
+          <div id="anim-progress" class="anim-progress">
+            <div class="tl-progress-bar"><div class="tl-progress-fill" id="anim-fill"></div></div>
+            <span id="anim-status" class="anim-status-text">Fetching...</span>
+          </div>
+          <div id="frames-list" class="frames-list"></div>
+        </div>
+      </aside>
+
+      <!-- Right: Image display -->
+      <div class="anim-display">
+        <div class="solar-viewer">
+          <div class="solar-glow" id="glow-anim"></div>
+          <div class="image-container anim-image-container" id="img-container-anim">
+            <div class="loading-skeleton" id="skeleton-anim">
+              <div class="skeleton-pulse"></div>
+            </div>
+            <img id="solar-img-anim" class="solar-image" alt="SDO Animation Frame" draggable="false">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Playback Bar (animation mode) -->
+    <div id="playback-bar" class="playback-bar hidden">
+      <div class="playback-left">
+        <button class="btn btn-sm" id="btn-prev-frame" onclick="app.prevFrame()" title="Previous frame">&#9664;</button>
+        <button class="btn btn-accent btn-sm" id="btn-play-anim" onclick="app.togglePlay()">&#9654; Play</button>
+        <button class="btn btn-sm" id="btn-next-frame" onclick="app.nextFrame()" title="Next frame">&#9654;</button>
+      </div>
+      <div class="playback-center">
+        <input type="range" id="frame-scrubber" class="frame-scrubber" min="0" max="0" value="0">
+        <span id="playback-label" class="playback-label"></span>
+      </div>
+      <div class="playback-right">
+        <label class="fps-label">fps
+          <input type="range" id="fps-slider" class="fps-slider" min="1" max="20" value="8">
+          <span id="fps-value">8</span>
+        </label>
+        <div class="export-buttons">
+          <button class="btn btn-sm btn-export" onclick="app.exportPNG()" title="Export current frame as PNG">PNG</button>
+          <button class="btn btn-sm btn-export" id="btn-export-gif" onclick="app.exportGIF()" title="Export animation as GIF">GIF</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Info Panel (slide-in) -->
+    <aside id="info-panel" class="info-panel">
+      <div class="info-header">
+        <h2>Wavelength Info</h2>
+        <button id="close-info" class="btn-close">&times;</button>
+      </div>
+      <div id="info-content" class="info-content"></div>
+      <div class="info-section">
+        <button id="btn-solar-weather" class="btn btn-block" onclick="app.toggleSolarWeather()">
+          Solar Activity Discussion
+          <span class="chevron">&#9662;</span>
+        </button>
+        <div id="solar-weather" class="solar-weather collapsed">
+          <div id="weather-loading" class="weather-loading">Loading NOAA discussion...</div>
+          <pre id="weather-text"></pre>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- Hidden canvas for export -->
+<canvas id="export-canvas" style="display:none"></canvas>
+
+<script src="app.js"></script>
+</body>
+</html>
