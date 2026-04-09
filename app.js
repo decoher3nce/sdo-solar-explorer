@@ -1,5 +1,19 @@
-// === SDO Solar Explorer ===
+/**
+ * SDO Solar Image Explorer
+ *
+ * Interactive viewer for NASA Solar Dynamics Observatory imagery,
+ * powered by the Helioviewer API (https://api.helioviewer.org/docs/v2/).
+ *
+ * Modes:
+ *   single  — single wavelength with zoom/pan
+ *   compare — 2×2 grid of four selectable wavelengths
+ *   animate — time-lapse builder with PNG/GIF export
+ *
+ * No API key required. All data is public.
+ */
 
+// Wavelength definitions — each maps to a Helioviewer sourceId and carries
+// display metadata (color, glow, temperature, description).
 const WAVELENGTHS = [
   { id: 'aia94',   name: '94 Å',   sourceId: 8,  color: '#00ff00', glowColor: 'rgba(0,255,0,0.12)',   temp: '6.3 MK',   layer: 'Flaring regions',        desc: 'Hot flare plasma. Highlights active regions at extreme temperatures. Green false color.' },
   { id: 'aia131',  name: '131 Å',  sourceId: 9,  color: '#00c8ff', glowColor: 'rgba(0,200,255,0.12)', temp: '0.4 & 10 MK', layer: 'Flaring / Transition',  desc: 'Dual temperature response — shows both transition region and flare plasma. Teal false color.' },
@@ -15,9 +29,13 @@ const WAVELENGTHS = [
 ];
 
 const API_BASE = 'https://api.helioviewer.org/v2';
-const DEFAULT_COMPARE = [10, 13, 11, 19]; // 171, 304, 193, HMI Mag
+const DEFAULT_COMPARE = [10, 13, 11, 19]; // sourceIds: 171Å, 304Å, 193Å, HMI Mag
 
-// --- Utility ---
+// ─────────────────────────────────────────
+// Utility helpers
+// ─────────────────────────────────────────
+
+// Helioviewer requires ISO 8601 with no milliseconds, e.g. "2024-01-01T12:00:00Z"
 function formatDateForAPI(d) {
   return d.getUTCFullYear() + '-' +
     String(d.getUTCMonth() + 1).padStart(2, '0') + '-' +
@@ -36,6 +54,9 @@ function dateToLocalInput(d) {
   return local.toISOString().slice(0, 16);
 }
 
+// Build a Helioviewer takeScreenshot URL that returns a PNG directly.
+// imageScale = arcseconds/pixel; the full solar disk spans ~2400 arcsec,
+// so imageScale = 2400/width fits the disk within `width` pixels.
 function buildScreenshotUrl(sourceId, date, width = 1024) {
   const dateStr = formatDateForAPI(date);
   const imageScale = 2400 / width;
@@ -77,7 +98,8 @@ class SolarExplorer {
     this.preloadGifWorker();
   }
 
-  // Preload the gif.js worker as blob for same-origin
+  // gif.js web workers must be same-origin to avoid CORS errors.
+  // We fetch the worker script from the CDN and re-host it as a blob URL.
   async preloadGifWorker() {
     try {
       const res = await fetch('https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.worker.js');
@@ -416,9 +438,18 @@ class SolarExplorer {
     if (this.infoOpen) this.updateInfoPanel();
   }
 
-  // =====================================================
+  // ─────────────────────────────────────────────────────
   // ANIMATION MODE
-  // =====================================================
+  //
+  // Flow:
+  //   1. User sets start/end dates and interval
+  //   2. fetchFrames() builds the frame list and fires concurrent image loads
+  //   3. Each loaded frame is stored as {date, url, img, status}
+  //   4. showFrame(idx) sets the display image and updates the scrubber
+  //   5. Play/pause advances frames at `animFps` frames per second
+  //   6. exportPNG() draws the current frame to a canvas and downloads it
+  //   7. exportGIF() encodes all loaded frames via gif.js and downloads
+  // ─────────────────────────────────────────────────────
 
   initAnimDefaults() {
     // Default: end = now, start = 24h ago

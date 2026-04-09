@@ -1,3 +1,16 @@
+/**
+ * SDO Solar Image Explorer — Stylesheet
+ *
+ * Dark space theme built with CSS custom properties.
+ * Layout sections:
+ *   Header → Time Controls → Wavelength Bar → Main Content
+ *   Main Content contains: Single View | Comparison View | Animation View
+ *   Animation View: sidebar (.anim-sidebar) + display (.anim-display) + .playback-bar (fixed bottom)
+ *   Info Panel: fixed right slide-in overlay
+ *
+ * Responsive breakpoints: 768px (tablet/mobile), 480px (small mobile)
+ */
+
 /* === Reset & Base === */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
