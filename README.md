@@ -6,9 +6,9 @@
 
 *Powered by NASA's Solar Dynamics Observatory, observing the Sun continuously since 2010*
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy)&nbsp;&nbsp;
+### 🔗 [**Live demo → sdo-solar-explorer.onrender.com**](https://sdo-solar-explorer.onrender.com/)
+
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
-![No dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)
 ![Data: NASA SDO](https://img.shields.io/badge/data-NASA%20SDO-blue)
 
 ---
@@ -112,6 +112,8 @@ The only external dependency is [gif.js](https://github.com/jnordberg/gif.js), l
 ---
 
 ## Deploying to Render
+
+A live build of this repo is hosted at **[sdo-solar-explorer.onrender.com](https://sdo-solar-explorer.onrender.com/)**.
 
 This repo includes `render.yaml` for automatic static site configuration.
 
