@@ -63,6 +63,17 @@ function buildScreenshotUrl(sourceId, date, width = 1024) {
   return `${API_BASE}/takeScreenshot/?date=${dateStr}&imageScale=${imageScale}&layers=[${sourceId},1,100]&display=true&width=${width}&height=${width}&x0=0&y0=0&watermark=false`;
 }
 
+// Helioviewer's takeScreenshot endpoint sends no Access-Control-Allow-Origin
+// header, so an <img> from it loads fine for display but TAINTS any canvas it's
+// drawn onto — making canvas.toBlob() (PNG export) and gif.js's getImageData()
+// (GIF encoding) throw a SecurityError. Routing the identical request through the
+// wsrv.nl image proxy (Cloudflare-backed, echoes `Access-Control-Allow-Origin: *`,
+// caches by URL) yields a CORS-clean, pixel-identical PNG we can read back.
+// Used only at export time; live playback still loads directly for speed.
+function corsProxyUrl(directUrl) {
+  return 'https://wsrv.nl/?url=' + encodeURIComponent(directUrl.replace(/^https?:\/\//, '')) + '&output=png';
+}
+
 // --- Main App ---
 class SolarExplorer {
   constructor() {
@@ -709,16 +720,42 @@ class SolarExplorer {
     this.showFrame(next);
   }
 
+  // Load a CORS-clean copy of a frame's image (via the proxy) so it can be drawn
+  // to a canvas and read back without tainting. Cached on the frame so repeated
+  // exports (PNG then GIF, or multiple GIFs) don't re-fetch. A timeout guards
+  // against a proxied request that never fires load/error (e.g. proxy stall),
+  // which would otherwise freeze the whole export — on timeout we reject so the
+  // caller can skip the frame rather than hang.
+  loadExportImage(frame, timeoutMs = 30000) {
+    if (frame.exportImg) return Promise.resolve(frame.exportImg);
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      const timer = setTimeout(() => { img.src = ''; reject(new Error('proxy image timed out')); }, timeoutMs);
+      img.onload = () => { clearTimeout(timer); frame.exportImg = img; resolve(img); };
+      img.onerror = () => { clearTimeout(timer); reject(new Error('proxy image load failed')); };
+      img.src = corsProxyUrl(frame.url);
+    });
+  }
+
   // --- Export PNG ---
-  exportPNG() {
+  async exportPNG() {
     const frame = this.animFrames[this.animIdx];
     if (!frame || frame.status !== 'loaded') return;
 
+    let img;
+    try {
+      img = await this.loadExportImage(frame);
+    } catch {
+      alert('Could not prepare this frame for export — the image proxy is unavailable. Please try again.');
+      return;
+    }
+
     const canvas = document.getElementById('export-canvas');
     const ctx = canvas.getContext('2d');
-    canvas.width = frame.img.naturalWidth;
-    canvas.height = frame.img.naturalHeight;
-    ctx.drawImage(frame.img, 0, 0);
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    ctx.drawImage(img, 0, 0);
 
     canvas.toBlob(blob => {
       const url = URL.createObjectURL(blob);
@@ -744,23 +781,72 @@ class SolarExplorer {
     // Stop playback during export
     this.stopPlay();
 
-    // Show overlay
+    // Show overlay. Export runs in two phases: (1) prepare — load CORS-clean
+    // copies of every frame through the proxy, since the directly-loaded display
+    // images would taint the canvas; (2) encode via gif.js.
     const overlay = document.createElement('div');
     overlay.className = 'gif-overlay';
     overlay.innerHTML = `
-      <p>Encoding GIF...</p>
+      <p id="gif-phase">Preparing frames…</p>
       <div class="gif-progress-bar"><div class="gif-progress-fill" id="gif-enc-fill"></div></div>
       <p id="gif-enc-status" style="font-size:0.75rem;color:var(--text-dim)">0%</p>
       <button class="btn btn-sm" id="gif-cancel">Cancel</button>
     `;
     document.body.appendChild(overlay);
 
-    const delay = Math.round(1000 / this.animFps);
-    const firstImg = loadedFrames[0].img;
-    const w = firstImg.naturalWidth;
-    const h = firstImg.naturalHeight;
+    const fillEl = () => document.getElementById('gif-enc-fill');
+    const statusEl = () => document.getElementById('gif-enc-status');
+    const phaseEl = () => document.getElementById('gif-phase');
+    const setProgress = (p, suffix = '') => {
+      if (fillEl()) fillEl().style.width = `${p * 100}%`;
+      if (statusEl()) statusEl().textContent = `${Math.round(p * 100)}%${suffix}`;
+    };
 
-    const gif = new GIF({
+    let cancelled = false;
+    let gif = null;
+    document.getElementById('gif-cancel').onclick = () => {
+      cancelled = true;
+      if (gif) gif.abort();
+      overlay.remove();
+    };
+
+    // --- Phase 1: prepare CORS-clean frames (concurrent, with progress) ---
+    const exportImgs = new Array(loadedFrames.length);
+    let prepared = 0;
+    let nextIdx = 0;
+    const concurrency = 4;
+    const prepareNext = async () => {
+      while (nextIdx < loadedFrames.length) {
+        const i = nextIdx++;
+        if (cancelled) return;
+        try {
+          exportImgs[i] = await this.loadExportImage(loadedFrames[i]);
+        } catch {
+          exportImgs[i] = null; // skip frames the proxy couldn't deliver
+        }
+        prepared++;
+        if (!cancelled) setProgress(prepared / loadedFrames.length, ` (${prepared}/${loadedFrames.length})`);
+      }
+    };
+    await Promise.all(Array.from({ length: concurrency }, () => prepareNext()));
+    if (cancelled) return;
+
+    const usable = exportImgs.filter(Boolean);
+    if (usable.length < 2) {
+      overlay.remove();
+      alert('Could not prepare frames for GIF export — the image proxy is unavailable. Please try again.');
+      return;
+    }
+
+    // --- Phase 2: encode ---
+    if (phaseEl()) phaseEl().textContent = 'Encoding GIF…';
+    setProgress(0);
+
+    const delay = Math.round(1000 / this.animFps);
+    const w = usable[0].naturalWidth;
+    const h = usable[0].naturalHeight;
+
+    gif = new GIF({
       workers: 2,
       quality: 10,
       width: w,
@@ -768,31 +854,22 @@ class SolarExplorer {
       workerScript: this.workerBlobUrl || 'https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.worker.js',
     });
 
-    let cancelled = false;
-    document.getElementById('gif-cancel').onclick = () => {
-      cancelled = true;
-      gif.abort();
-      overlay.remove();
-    };
-
-    // Draw each frame to canvas and add
+    // Draw each prepared frame to canvas and add
     const canvas = document.getElementById('export-canvas');
     const ctx = canvas.getContext('2d');
     canvas.width = w;
     canvas.height = h;
 
-    for (const frame of loadedFrames) {
+    for (const im of usable) {
       if (cancelled) return;
-      ctx.drawImage(frame.img, 0, 0, w, h);
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(im, 0, 0, w, h);
       gif.addFrame(ctx, { copy: true, delay });
     }
 
     gif.on('progress', p => {
       if (cancelled) return;
-      const fill = document.getElementById('gif-enc-fill');
-      const status = document.getElementById('gif-enc-status');
-      if (fill) fill.style.width = `${p * 100}%`;
-      if (status) status.textContent = `${Math.round(p * 100)}%`;
+      setProgress(p);
     });
 
     gif.on('finished', blob => {
@@ -802,7 +879,7 @@ class SolarExplorer {
       const a = document.createElement('a');
       const wl = this.currentWavelength;
       const startStr = loadedFrames[0].date.toISOString().slice(0, 10);
-      a.download = `sdo_${wl.id}_${startStr}_${loadedFrames.length}frames.gif`;
+      a.download = `sdo_${wl.id}_${startStr}_${usable.length}frames.gif`;
       a.href = url;
       a.click();
       URL.revokeObjectURL(url);
